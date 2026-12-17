@@ -5,18 +5,18 @@
  */
 (function () {
   var LINE_ID = "@606mmvex";
-  // storesUrl は画面では使いません。お支払い用URLをLINEでお送りするときの控えです。
+  // 有料のお申し込みの受付。止めている間は false(無料鑑定とLINEの友だち追加は止めない)
+  var ACCEPTING = false;
+  var CLOSED = "ただいま有料のお申し込みは受け付けておりません。無料鑑定は、公式LINEで受け付けています。";
   var PLANS = {
     basic: {
       name: "運命波本鑑定",
       price: "¥5,000",
-      storesUrl: "https://ardeurchoubi.stores.jp/online_payment/b353d352-3330-43bc-8290-2b6cce9a5c4a",
       needsDelivery: false
     },
     stone: {
       name: "運命波本鑑定+パワーストーン",
       price: "¥29,800",
-      storesUrl: "https://ardeurchoubi.stores.jp/online_payment/995f8d0d-54d0-4c5c-a1ab-845d2f402d40",
       needsDelivery: true
     }
   };
@@ -32,6 +32,16 @@
   var birthdate = document.getElementById("apply-birthdate");
   var copyStatus = document.getElementById("apply-copy-status");
   var currentPlan = PLANS.basic;
+  if (!ACCEPTING) {
+    var notice = document.createElement("p");
+    notice.id = "apply-closed";
+    notice.setAttribute("role", "status");
+    notice.style.fontWeight = "700";
+    notice.textContent = CLOSED;
+    price.insertAdjacentElement("afterend", notice);
+    form.querySelector('button[type="submit"]').disabled = true;
+    document.getElementById("apply-copy").disabled = true;
+  }
 
   function open(plan) {
     currentPlan = plan;
@@ -83,12 +93,13 @@
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
+    if (!ACCEPTING) return;
     location.href = "https://line.me/R/oaMessage/" + encodeURIComponent(LINE_ID) + "/?" +
       encodeURIComponent(buildMessage());
   });
 
   document.getElementById("apply-copy").addEventListener("click", function () {
-    if (!form.reportValidity()) return;
+    if (!ACCEPTING || !form.reportValidity()) return;
     var done = function (text) { copyStatus.textContent = text; };
     if (!navigator.clipboard) {
       done("コピーできませんでした。お手数ですが、LINEに直接ご入力ください。");
